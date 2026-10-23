@@ -961,7 +961,12 @@ const showSynopsisPanel = (
 
     setCardFocus('synopsisPanelItemId', item.id, 'synopsis-active');
 
-    titleEl.textContent = item.title;
+    const titleLink = document.createElement('a');
+    titleLink.href = item.url;
+    titleLink.target = '_blank';
+    titleLink.rel = 'noopener noreferrer';
+    titleLink.textContent = item.title;
+    titleEl.replaceChildren(titleLink);
     bodyEl.innerHTML = '';
     appendSynopsisCreatedAt(item, bodyEl);
     renderSynopsisContent(item, bodyEl);

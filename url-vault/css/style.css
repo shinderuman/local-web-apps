@@ -469,6 +469,14 @@ button:hover {
     color: #007acc;
     word-break: break-all;
 }
+.synopsis-panel-header h3 a {
+    color: inherit;
+    text-decoration: none;
+    cursor: pointer;
+}
+.synopsis-panel-header h3 a:hover {
+    text-decoration: underline;
+}
 .synopsis-panel-body {
     padding: 12px;
     overflow-y: auto;
