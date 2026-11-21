@@ -3,7 +3,8 @@ const assert = require('node:assert');
 const {
     serializeUIState,
     deserializeUIState,
-    shouldClearSynopsisSelection
+    shouldClearSynopsisSelection,
+    getNextCardIndex
 } = require('../js/ui-logic.js');
 
 test('serializeUIState: 状態オブジェクトをJSON文字列化', () => {
@@ -98,4 +99,33 @@ test('shouldClearSynopsisSelection: 右クリックでは同じカードのみ�
     assert.strictEqual(shouldClearSynopsisSelection(null, 1, true), false);
     assert.strictEqual(shouldClearSynopsisSelection(1, 2, true), false);
     assert.strictEqual(shouldClearSynopsisSelection(1, 1, true), true);
+});
+
+test('getNextCardIndex: 未選択なら先頭を選び、カードがなければ移動しない', () => {
+    assert.strictEqual(getNextCardIndex(-1, 'ArrowLeft', 5, 3), 0);
+    assert.strictEqual(getNextCardIndex(-1, 'ArrowDown', 0, 0), -1);
+});
+
+test('getNextCardIndex: 左右は行をまたいで前後に移動し、一覧の端で止まる', () => {
+    assert.strictEqual(getNextCardIndex(2, 'ArrowRight', 5, 3), 3);
+    assert.strictEqual(getNextCardIndex(3, 'ArrowLeft', 5, 3), 2);
+    assert.strictEqual(getNextCardIndex(0, 'ArrowLeft', 5, 3), -1);
+    assert.strictEqual(getNextCardIndex(4, 'ArrowRight', 5, 3), -1);
+});
+
+test('getNextCardIndex: 上下は現在の列数に合わせて同じ列に移動する', () => {
+    assert.strictEqual(getNextCardIndex(1, 'ArrowDown', 6, 3), 4);
+    assert.strictEqual(getNextCardIndex(1, 'ArrowDown', 6, 2), 3);
+    assert.strictEqual(getNextCardIndex(4, 'ArrowUp', 6, 3), 1);
+    assert.strictEqual(getNextCardIndex(4, 'ArrowUp', 6, 2), 2);
+});
+
+test('getNextCardIndex: 最終行に同じ列がなければ行末に移動する', () => {
+    assert.strictEqual(getNextCardIndex(2, 'ArrowDown', 5, 3), 4);
+});
+
+test('getNextCardIndex: 上下に行がなければ移動しない', () => {
+    assert.strictEqual(getNextCardIndex(1, 'ArrowUp', 5, 3), -1);
+    assert.strictEqual(getNextCardIndex(3, 'ArrowDown', 5, 3), -1);
+    assert.strictEqual(getNextCardIndex(0, 'ArrowDown', 3, 3), -1);
 });

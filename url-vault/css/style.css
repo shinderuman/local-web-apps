@@ -406,6 +406,10 @@ button:hover {
 .card:focus {
     outline: none;
 }
+.card:focus-visible {
+    outline: 2px solid #d4a373;
+    outline-offset: -2px;
+}
 .card.synopsis-active {
     border-color: #d4a373;
     box-shadow: 0 0 8px rgba(212, 163, 115, 0.4);

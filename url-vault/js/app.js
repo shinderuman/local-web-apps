@@ -112,8 +112,12 @@ const {
     shortenQuery,
     formatSynopsisResponses
 } = window.SYNOPSIS_LOGIC;
-const { serializeUIState, deserializeUIState, shouldClearSynopsisSelection } =
-    window.UI_LOGIC;
+const {
+    serializeUIState,
+    deserializeUIState,
+    shouldClearSynopsisSelection,
+    getNextCardIndex
+} = window.UI_LOGIC;
 const { selectAsinItems, extractAsins } = window.ASIN_LOGIC;
 
 const initApp = () => {
@@ -977,6 +981,10 @@ const clearSynopsisPanelSelection = () => {
     const bodyEl = document.getElementById('synopsisPanelBody');
     const titleEl = document.getElementById('synopsisPanelTitle');
     clearCardFocus('synopsisPanelItemId', 'synopsis-active');
+    const focusedElement = document.activeElement;
+    if (focusedElement?.closest('#listSection > .card')) {
+        focusedElement.blur();
+    }
     titleEl.textContent = 'カード詳細';
     bodyEl.innerHTML =
         '<p class="synopsis-empty">カードをクリックすると詳細を表示します</p>';
@@ -1643,6 +1651,56 @@ const createCardElement = (item) => {
     return card;
 };
 
+const getCardColumnCount = (cards) => {
+    const firstRowTop = cards[0].offsetTop;
+    const nextRowStart = cards.findIndex(
+        (card) => card.offsetTop !== firstRowTop
+    );
+    return nextRowStart === -1 ? cards.length : nextRowStart;
+};
+
+const handleCardNavigation = (e) => {
+    if (
+        !['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key) ||
+        e.defaultPrevented ||
+        e.isComposing ||
+        e.altKey ||
+        e.ctrlKey ||
+        e.metaKey ||
+        e.shiftKey ||
+        !(e.target instanceof Element) ||
+        e.target.closest('input, textarea, select, [contenteditable]')
+    ) {
+        return;
+    }
+
+    const cards = [...document.querySelectorAll('#listSection > .card')];
+    if (cards.length === 0) return;
+
+    let index = cards.indexOf(e.target.closest('.card'));
+    if (index === -1) {
+        index = cards.findIndex((card) =>
+            card.classList.contains('synopsis-active')
+        );
+    }
+
+    e.preventDefault();
+    const isVertical = e.key === 'ArrowUp' || e.key === 'ArrowDown';
+    const columns = isVertical ? getCardColumnCount(cards) : cards.length;
+    const nextIndex = getNextCardIndex(index, e.key, cards.length, columns);
+    const card = cards[nextIndex];
+    if (!card) return;
+
+    const item = filterState.visibleItems.find(
+        (item) => String(item.id) === card.dataset.id
+    );
+    if (!item) return;
+
+    showSynopsisPanel(item);
+    card.focus({ preventScroll: true });
+    card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+};
+
 // スクロール位置維持のため全破棄せず差分更新
 const reconcileList = (listSection, items) => {
     const existing = new Map();
@@ -2020,6 +2078,8 @@ document
     .addEventListener('click', () => fetchAllSynopsis(true));
 
 document.getElementById('emptyTrashBtn').addEventListener('click', emptyTrash);
+
+document.addEventListener('keydown', handleCardNavigation);
 
 document
     .querySelector('.list-section-wrapper')

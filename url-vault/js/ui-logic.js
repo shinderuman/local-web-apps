@@ -36,10 +36,25 @@
         return toggleOnRepeat && currentItemId === nextItemId;
     };
 
+    const getNextCardIndex = (index, key, cardCount, columns) => {
+        if (cardCount === 0) return -1;
+        if (index === -1) return 0;
+        if (key === 'ArrowLeft') return index - 1;
+        if (key === 'ArrowRight') return index + 1 < cardCount ? index + 1 : -1;
+        if (key === 'ArrowUp') return Math.max(-1, index - columns);
+
+        const nextRowStart = (Math.floor(index / columns) + 1) * columns;
+        if (key === 'ArrowDown' && nextRowStart < cardCount) {
+            return Math.min(index + columns, cardCount - 1);
+        }
+        return -1;
+    };
+
     const UI_LOGIC = {
         serializeUIState,
         deserializeUIState,
-        shouldClearSynopsisSelection
+        shouldClearSynopsisSelection,
+        getNextCardIndex
     };
 
     factory(root, UI_LOGIC);
