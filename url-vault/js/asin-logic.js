@@ -1,7 +1,3 @@
-// ASIN一括出力関連の純粋関数
-// ブラウザ: window.ASIN_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 const ASIN_HOST = 'read.amazon.co.jp';
 const ASIN_PATH_PATTERN = /(?:^|\/)([A-Z0-9]{10})(?:\/|$)/i;
 

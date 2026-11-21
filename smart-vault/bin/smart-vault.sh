@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# smart-vault.sh — 外付けディスクの S.M.A.R.T. 情報を取得し JSON をクリップボードへコピー
-# 導入: brew install smartmontools
-# 終了コード: 0=成功・メニューから終了 / 1=異常
 
 source "$(dirname "$0")/common.sh"
 
@@ -22,7 +19,6 @@ run_smartctl() {
     tmp_file=$(mktemp)
     local success=false
 
-    # USB接続を想定した網羅的なデバイスタイプの配列
     local types=("auto" "sata" "ata" "nvme" "scsi" "usbcypress" "usbjmicron" "prolific" "sunplus")
 
     for type in "${types[@]}"; do
@@ -34,7 +30,6 @@ run_smartctl() {
             smartctl -a -d "$type" --json "$target_device" > "$tmp_file" 2>&1
         fi
 
-        # serial_number または user_capacity が取得できていれば成功
         if [ -s "$tmp_file" ] && grep -qE '"serial_number"|"user_capacity"' "$tmp_file"; then
             cat "$tmp_file" | pbcopy
             success=true
@@ -42,7 +37,6 @@ run_smartctl() {
             break
         fi
 
-        # JSONが取得できていれば標準出力に表示（デバッグ用）
         if [ -s "$tmp_file" ] && grep -q "{" "$tmp_file"; then
             echo "--- $type ---"
             jq -c < "$tmp_file"

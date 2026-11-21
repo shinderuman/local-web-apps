@@ -1,7 +1,3 @@
-// あらすじ取得関連の純粋関数
-// ブラウザ: window.SYNOPSIS_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const RAKUTEN_API_URL =
         'https://openapi.rakuten.co.jp/services/api/BooksBook/Search/20170404';

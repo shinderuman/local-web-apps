@@ -1,7 +1,3 @@
-// ストレージ一覧のMarkdownサマリ生成（純粋関数）
-// ブラウザ: window.SUMMARY_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const resolveTypeName = (customType, typeLabels) =>
         typeLabels[customType] || customType;

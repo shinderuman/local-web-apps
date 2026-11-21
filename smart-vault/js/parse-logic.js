@@ -1,7 +1,3 @@
-// S.M.A.R.T. JSON パース関連の純粋関数
-// ブラウザ: window.PARSE_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const getAttrRaw = (table, id) => {
         const a = (table || []).find((x) => x.id === id);
@@ -83,7 +79,6 @@
             return (Number(nvmeLog.data_units_written) * 512000) / 1e12;
         }
         const table = data.ata_smart_attributes?.table || [];
-        // 241: Total_Writes_GiB / Host_Writes_32MiB / Total_LBAs_Written。なければ 246
         const attr =
             table.find((a) => a.id === 241 && a.raw?.value) ||
             table.find((a) => a.id === 246 && a.raw?.value);

@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# fio-bench.sh — マウント中ボリュームの Seq/Rand/Latency を測定し JSON をクリップボードへコピー
-# 導入: brew install fio jq
-# 終了コード: 0=成功・メニューから終了 / 1=異常
 
 FIO_TEST_FILE=""
 FIO_SEQ_JSON=""
@@ -210,7 +207,6 @@ run_fio_bench() {
         return 1
     fi
 
-    # jq の成否を確実に判定するため一時ファイルへ出力
     local merged_json
     merged_json=$(mktemp)
     FIO_MERGED_JSON="$merged_json"
@@ -260,8 +256,6 @@ if ! command -v jq >/dev/null 2>&1; then
 fi
 
 while true; do
-    # mount出力は「/dev/diskX on /mount path (opts)」。マウントポイントに空白が
-    # 含まれうるため「 on 」と「 (」を区切りにdevとマウントポイントを抽出する
     vol_list=()
     mp_list=()
     while IFS=$'\t' read -r dev mp; do

@@ -1,7 +1,3 @@
-// JSON文字列の正規化・整形・結合の純粋関数
-// ブラウザ: window.JSON_NORMALIZE_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const compactRaw = (rawText) => {
         if (!rawText) return rawText;

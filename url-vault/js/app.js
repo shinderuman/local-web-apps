@@ -33,7 +33,6 @@ const SYNOPSIS_ERROR_MESSAGES = {
 
 const TOAST_TITLE_MAX_LEN = 20;
 
-// ゴミ箱（予約ID）。削除は物理削除せずゴミ箱への移動とする
 const TRASH = {
     WINDOW_ID: 99999,
     GROUP_ID: 99999,
@@ -631,7 +630,6 @@ const resizeToJpeg = (img, trimLeft, trimW, trimH) => {
     return canvas.toDataURL('image/jpeg', IMAGE.JPEG_QUALITY);
 };
 
-// rawResponses: 全リクエストの生レスポンスを蓄積（デバッグ表示用）
 const searchItemsByTitle = async (
     applicationId,
     accessKey,
@@ -650,7 +648,6 @@ const searchItemsByTitle = async (
         }
         if (!res.ok) {
             console.error('[synopsis] HTTPエラー:', res.status);
-            // HTTPエラー時も本文JSONを記録（取れなければステータス情報）
             let errBody = null;
             try {
                 errBody = await res.json();
@@ -670,7 +667,6 @@ const searchItemsByTitle = async (
             console.error('[synopsis] JSONパース例外:', e);
             return { error: 'network' };
         }
-        // APIエラー・成功問わず生レスポンスを記録
         rawResponses.push({ query: q, body: data });
         if (data.error || data.errors) {
             console.error('[synopsis] APIエラー:', data);
@@ -685,7 +681,6 @@ const searchItemsByTitle = async (
         return { data: first.data };
 
     console.warn('[synopsis] 検索結果0件、クエリ短縮で再検索:', query);
-    // 0件なら記号・空白で区切り、後ろから削って再検索
     const tokens = tokenizeQuery(query);
     for (let len = tokens.length - 1; len >= 1; len--) {
         await sleep(TIMING.SYNOPSIS.RETRY_INTERVAL);
@@ -1081,7 +1076,6 @@ const fetchAllSynopsis = async (force) => {
             storeSynopsisResponse(item.id, r);
             done++;
             if (r && r.error) errorCount++;
-            // レートリミット対策: 1.2秒間隔に間引く（最後は待たない）
             if (done < targets.length)
                 await sleep(TIMING.SYNOPSIS.FETCH_INTERVAL);
         }
@@ -1701,7 +1695,6 @@ const handleCardNavigation = (e) => {
     card.scrollIntoView({ block: 'nearest', inline: 'nearest' });
 };
 
-// スクロール位置維持のため全破棄せず差分更新
 const reconcileList = (listSection, items) => {
     const existing = new Map();
     listSection.querySelectorAll(':scope > .card').forEach((el) => {
@@ -1805,7 +1798,6 @@ const fetchAllData = (callback) => {
     tx.objectStore('groups').getAll().onsuccess = (e) =>
         (backupData.groups = e.target.result);
     tx.objectStore('items').getAll().onsuccess = (e) => {
-        // あらすじは容量肥大化を避けるためバックアップ対象外
         backupData.items = e.target.result.map(stripSynopsisForExport);
     };
     tx.oncomplete = () => callback(backupData);
@@ -1889,7 +1881,6 @@ const handleLoadFile = async () => {
     }
 };
 
-// 実行順序依存のため末尾に配置
 const pasteArea = document.getElementById('pasteArea');
 const preview = document.getElementById('preview');
 
@@ -2014,8 +2005,6 @@ document.getElementById('searchClearBtn').addEventListener('click', () => {
     searchInput.focus();
 });
 
-// 検索欄への2行ペースト: URL行を排除し、1行目をparseBaseTitleで短縮して検索。
-// 同時に登録作業用へタイトルと2行目を事前入力
 document.getElementById('searchInput').addEventListener('paste', (e) => {
     const pastedText = (e.clipboardData || window.clipboardData).getData(
         'text'

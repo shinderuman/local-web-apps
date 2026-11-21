@@ -1,9 +1,4 @@
-// アイテム関連の純粋関数
-// ブラウザ: window.ITEM_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
-    // 末尾追加時は既存の最大sortOrder+1
     const calcNextSortOrder = (items, addPositionTop) => {
         if (addPositionTop || items.length === 0) return 0;
         return Math.max(...items.map((item) => item.sortOrder ?? 0)) + 1;

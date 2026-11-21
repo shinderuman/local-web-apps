@@ -1,8 +1,3 @@
-// 深刻度スコア算出の純粋関数
-// ブラウザ: window.HEALTH_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-// ※ getAttrRaw は PARSE_LOGIC に依存
-
 ((root, factory) => {
     const PARSE_LOGIC =
         (typeof window !== 'undefined' ? window.PARSE_LOGIC : null) ||
@@ -12,36 +7,36 @@
     const FAILED_PENALTY = 100000;
 
     const SECTOR_WEIGHT = {
-        realloc: 100, // 代替処理済セクタ(5)
-        pending: 150, // 保留中セクタ(197)
-        uncorrectable: 200 // 回復不能セクタ(198)
+        realloc: 100,
+        pending: 150,
+        uncorrectable: 200
     };
 
     const HDD_PENALTY = {
-        idnf: 3000, // エラーログ IDNF 検出
-        commandTimeout: 500, // Command_Timeout(188)>0（生値不使用の固定）
-        uncPerError: 5, // エラーログ UNC 件数あたり
-        hourBenchmark: 30000 // 公称寿命基準（時間）。超過分を加算
+        idnf: 3000,
+        commandTimeout: 500,
+        uncPerError: 5,
+        hourBenchmark: 30000
     };
 
     const SSD_PENALTY = {
-        lifePerPoint: 50, // 残り寿命1%低下あたり
-        lifeCritical: 5000, // 残り寿命<=10% の臨界ペナルティ
-        reservedLow: 8000, // 予備ブロックしきい値下回り
-        unknownLife: 2000, // 残り寿命・書込量ともに取得不能（評価不能＝異常扱い）
-        hourBenchmark: 40000 // 公称寿命基準（時間）
+        lifePerPoint: 50,
+        lifeCritical: 5000,
+        reservedLow: 8000,
+        unknownLife: 2000,
+        hourBenchmark: 40000
     };
 
     const NVME_PENALTY = {
-        criticalWarning: 20000, // critical_warning ≠ 0
-        mediaErrorPerCount: 200, // media_errors 件あたり
-        pctUsedCriticalThreshold: 90, // percentage_used 臨界判定のしきい値(%)
-        pctUsedCritical: 5000, // percentage_used>=90% の臨界ペナルティ
-        pctUsedPerPoint: 100, // 90%超の1%あたり
-        availSpareCritical: 10, // available_spare 臨界判定のしきい値(%)
-        availSpareLow: 5000, // available_spare<=10% のペナルティ
-        availSpareWarnMax: 50, // available_spare 注意域の上限(%)
-        availSpareWarnPerPoint: 50 // 11-50%帯の1%あたり
+        criticalWarning: 20000,
+        mediaErrorPerCount: 200,
+        pctUsedCriticalThreshold: 90,
+        pctUsedCritical: 5000,
+        pctUsedPerPoint: 100,
+        availSpareCritical: 10,
+        availSpareLow: 5000,
+        availSpareWarnMax: 50,
+        availSpareWarnPerPoint: 50
     };
 
     const LEVEL_SCORE_MAX = [
@@ -272,7 +267,6 @@
             judgeSataSsd(ctx, add);
             return;
         }
-        // hdd-25 / hdd-35 / sshd / unknown は HDD ロジック
         judgeHdd(ctx, add);
     };
 

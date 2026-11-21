@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# timemachine-clone.sh — Time Machine 用ストレージの APFS 構造ごと別ディスクへ ddrescue でクローン
-# 導入: brew install ddrescue jq
-# 終了コード: 0=成功・メニューから終了 / 1=異常・確認後の中止
 
 set -o pipefail
 
@@ -66,7 +63,6 @@ device_size() {
     printf '%s' "$size"
 }
 
-# MinimumSizeNoGuard は実データ制約の hard floor（推奨値 MinimumSizePreferred ではない）
 get_apfs_minimum_resize_size() {
     local container="$1"
     local min_size
@@ -84,7 +80,6 @@ show_device() {
         grep -E 'Device Identifier|Device Node|Whole|Part of Whole|Disk Size|Container Total Space|Volume Name|Mount Point|APFS.*Role' || true
 }
 
-# diskutil apfs list は行頭に "+--" 等が付くため行頭限定せず "Container disk" を含む行の $3 から diskN を取る
 find_apfs_container_ref() {
     local device="$1"
     diskutil apfs list 2>/dev/null |
@@ -111,7 +106,6 @@ find_backup_volume() {
         '
 }
 
-# ddrescue 入力(SOURCE_STORE)は Container(synthesized)にしパーティション内の小さいコンテナだけコピーする
 resolve_source() {
     local selected="$1"
     local container tm_volume
@@ -186,7 +180,6 @@ list_external_disks() {
     done < <(collect_disks)
 }
 
-# select_menu は stdout へ出すためコマンド置換せず $? で受けて配列から引く
 select_disk_menu() {
     local label="$1"
     local exclude="$2"
@@ -372,7 +365,6 @@ prepare_target_offline() {
     stop_time_machine
     unmount_tm_snapshot_mounts "$tm_volume"
     sudo diskutil unmountDisk force "/dev/$container" >/dev/null 2>&1 || true
-    # 1度目で別履歴マウントが見えることがあるため再実行
     unmount_tm_snapshot_mounts "$tm_volume"
     sudo diskutil unmountDisk force "/dev/$container" >/dev/null 2>&1 || true
 
@@ -426,7 +418,6 @@ repair_and_try_resize() {
     return 1
 }
 
-# 履歴全喪失の最終フォールバック
 recreate_target_apfs() {
     local store="$1"
     local container="$2"
@@ -620,7 +611,6 @@ EOF_CONFIRM
     sudo diskutil unmountDisk force "/dev/$TARGET_UNMOUNT_DISK" ||
         die "コピー先をアンマウントできませんでした"
 
-    # mapfile は中断・再開に備え永続パスへ。誤再利用を防ぐため再利用確認を取る
     local mapfile="$SCRIPT_DIR/timemachine-clone.map"
     if [ -f "$mapfile" ]; then
         cat <<EOF
@@ -640,7 +630,6 @@ EOF
     log "ddrescue開始: /dev/r$SOURCE_STORE → /dev/r$TARGET_STORE"
     printf 'mapfile: %s\n' "$mapfile"
 
-    # 第1パス: 読める領域を優先し難しい領域は後回しにする（-n）
     sudo caffeinate -im "$DDRESCUE_BIN" \
         -f -n \
         "/dev/r$SOURCE_STORE" \
@@ -659,10 +648,6 @@ EOF
     sync
     log "ブロックコピー完了"
 
-    # ddrescue 終了コード0は正常終了を意味するだけで全ブロック回収完了とは限らない。
-    # bad-sector 残りでも正常終了するため ddrescuelog --delete-if-done で全領域回収済みか確認する。
-    # 未回収領域があるまま後続へ進むと、後から mapfile で再開した際に修復後データを
-    # 元ディスクブロックで上書きする危険があるため停止する。
     local ddrescuelog_bin
     ddrescuelog_bin=$(type -P ddrescuelog 2>/dev/null)
     if [ -z "$ddrescuelog_bin" ]; then
@@ -674,15 +659,12 @@ EOF
         die "未回収領域が残っています。同じコピー元・コピー先とmapfileで再実行してください: $mapfile"
     fi
 
-    # UUID重複解消のため From を外して To だけ再接続
     log "コピー元とコピー先を取り出す"
-    # eject 失敗時は物理切断前の安全確保のため中止する
     if [ -n "$TARGET_EJECT_DISK" ]; then
         sudo diskutil eject "/dev/$TARGET_EJECT_DISK" ||
             die "コピー先をejectできませんでした。物理切断前に安全な状態へできません"
     fi
 
-    # コピー先が接続されたままコピー元をリサイズしないこと（同一APFS UUIDのため）
     if [ "$source_was_shrunk" -eq 1 ]; then
         log "コピー元APFSコンテナを最大容量へ戻す"
 
@@ -738,9 +720,6 @@ EOF_RECONNECT
         warn "コピー直後のTime Machine履歴を列挙できませんでした"
     fi
 
-    # 登録できていない状態でバックアップを走らせると別の保存先へ書き込む危険があるため
-    # setdestination 失敗時は startbackup をスキップする。
-    # 縮小コピー時は空きが少ないため保存先登録前にコピー先全体へ拡張する。
     local resize_succeeded=0
     local allow_initial_backup=1
 
@@ -777,7 +756,6 @@ EOF_RECONNECT
 
     local delete_file
 
-    # 第0段階: 削除せず修復・リサイズのみ
     if [ "$resize_succeeded" -eq 0 ]; then
         if try_resize_without_repair "$TARGET_CONTAINER" "$TARGET_TM_VOLUME"; then
             resize_succeeded=1
@@ -787,7 +765,6 @@ EOF_RECONNECT
         fi
     fi
 
-    # 第1段階: 直近24時間を最新1件だけ残す
     if [ "$resize_succeeded" -eq 0 ]; then
         log "第1段階: 直近24時間以内の履歴を最新1件だけ残す"
         if list_backups "$backups_file" "$TARGET_TM_VOLUME"; then
@@ -808,7 +785,6 @@ EOF_RECONNECT
         fi
     fi
 
-    # 第2段階: 7日区間ごとに1件だけ残す
     if [ "$resize_succeeded" -eq 0 ]; then
         log "第2段階: 7日区間ごとに1件だけ残す"
         if list_backups "$backups_file" "$TARGET_TM_VOLUME"; then
@@ -829,7 +805,6 @@ EOF_RECONNECT
         fi
     fi
 
-    # 第3段階: 月ごとに1件だけ残す
     if [ "$resize_succeeded" -eq 0 ]; then
         log "第3段階: 月ごとに1件だけ残す"
         if list_backups "$backups_file" "$TARGET_TM_VOLUME"; then
@@ -850,11 +825,9 @@ EOF_RECONNECT
         fi
     fi
 
-    # 第4段階: 残った履歴を最古から1件ずつ削除
     if [ "$resize_succeeded" -eq 0 ]; then
         log "第4段階: 残った履歴を最古から1件ずつ削除"
         local remaining oldest one_delete_file
-        # 履歴一覧すら取得できない状態で APFS新規作成へ進まないよう停止する
         while true; do
             list_backups "$backups_file" "$TARGET_TM_VOLUME" ||
                 die "Time Machine履歴を列挙できないため、APFS新規作成には進みません"
@@ -865,7 +838,6 @@ EOF_RECONNECT
             printf '%s\n' "$oldest" > "$one_delete_file"
 
             log "残り${remaining}件。最古を削除: $oldest"
-            # 履歴削除に失敗した場合は全履歴消去へ進まないよう停止する
             delete_backups_from_file "$one_delete_file" "$TARGET_TM_VOLUME" ||
                 die "履歴を1件削除できなかったため、APFS新規作成には進みません: $oldest"
             if repair_and_try_resize "履歴1件削除後に修復・リサイズ" \

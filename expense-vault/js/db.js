@@ -1,6 +1,3 @@
-// IndexedDBを利用するExpense Vaultのストレージ層
-// DOMや画面状態を持たず、永続化操作だけを提供する
-// ブラウザ: window.EXPENSE_DB にエクスポート
 (() => {
     const DB_CONFIG = {
         name: 'ExpenseVaultDB',

@@ -1,6 +1,3 @@
-// 明細照合・自動分類・按分の純粋関数
-// ブラウザ: window.TRANSACTION_LOGIC にエクスポート
-// Node: module.exports にエクスポート
 ((root, factory) => {
     const TRANSACTION_LOGIC = factory();
 
@@ -82,7 +79,6 @@
         );
     };
 
-    // 手動分類済み履歴から店舗ごとの最頾分類を構築。同票の場合は決定しない
     const buildLearnedClassifications = (transactions) => {
         const merchantCounts = new Map();
 
@@ -162,7 +158,6 @@
         return groups;
     };
 
-    // 優先度: 同sourceType +4、手動分類済み +3、分類済み +1
     const getCandidatePriority = (transaction, sourceType) => {
         let priority = transaction.sourceType === sourceType ? 4 : 0;
 
@@ -195,7 +190,6 @@
         });
     };
 
-    // statementKey導入前の旧レコード向け
     const getLegacyMatchCandidates = (transactions, sourceType) => {
         return (transactions || []).filter((transaction) => {
             if (transaction.statementKey) {

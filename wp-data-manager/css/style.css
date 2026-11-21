@@ -141,7 +141,6 @@ textarea {
     line-height: 1.5;
 }
 
-/* スケジュールセクション用のスタイル */
 #scheduleSection {
     background: #f1f8ff;
     border-color: #c8e1ff;
@@ -271,7 +270,6 @@ th:hover {
     background-color: #fff9c4;
 }
 
-/* 現役競走馬行の背景色（種牡馬は白のまま） */
 tr.runner-row {
     background-color: #f0f7ff;
 }

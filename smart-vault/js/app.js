@@ -48,19 +48,16 @@ const TYPE_OPTIONS = Object.keys(TYPE_LABELS).map((key) => ({
     value: key
 }));
 
-// S.M.A.R.T. からは判定不能なためユーザー手動設定
 const USAGE_LABELS = {
     'in-use': '使用中',
     unused: '未使用',
     'near-dead': 'ほぼ故障品'
 };
 const USAGE_DEFAULT = 'unused';
-// クリックトグルの循環順
 const USAGE_CYCLE = ['unused', 'in-use', 'near-dead'];
 
 const BACKUP_FILENAME = 'smart-storage.json';
 
-// 理由文字列中のキーが出現したらツールチップ化
 const REASON_GLOSSARY = [
     {
         key: '保留中セクタ(197)',
@@ -438,7 +435,6 @@ const rebuildDatabaseFromRaw = () => {
     db = db.map((oldRecord) => {
         if (!oldRecord.raw) return oldRecord;
         try {
-            // 再構築は再パースが目的なので最終更新日時は維持
             const rebuilt = parseSmartJson(oldRecord.raw, oldRecord);
             return { ...rebuilt, updatedAt: oldRecord.updatedAt };
         } catch {
@@ -811,7 +807,6 @@ const enableHoursCycleEdit = (id, container) => {
     const commit = () => {
         if (committed) return;
         committed = true;
-        // 入力が空なら既存値を維持（0で上書きしない）
         const parseOrKeep = (raw, keep) => {
             const trimmed = raw.trim();
             if (trimmed === '') return keep;
@@ -989,7 +984,6 @@ const nextUsage = (current) => {
     return USAGE_CYCLE[(idx + 1) % USAGE_CYCLE.length];
 };
 
-// stopPropagation で親trへの伝播を止め、詳細行展開との衝突を防ぐ
 const createUsageCell = (item) => {
     const cell = document.createElement('div');
     cell.className = 'clickable-cell no-hover';
@@ -1181,8 +1175,6 @@ const createRow = (item) => {
 
     tr.appendChild(createMemoCell(item));
 
-    // 行クリックで詳細トグル、Cmd/Ctrl+クリックで選択トグル
-    // 通常クリック時の選択解除は document のクリックハンドラで一元処理
     tr.addEventListener('click', (e) => {
         if (e.target.closest('.clickable-cell, button, select, input, option'))
             return;
@@ -1209,7 +1201,6 @@ const createReasonNodes = (reason) => {
     const nodes = [];
     let rest = reason;
     while (rest.length > 0) {
-        // 出現位置が最も早いキーワードを探す
         const match = REASON_GLOSSARY.map((g) => ({
             g,
             idx: rest.indexOf(g.key)
@@ -1403,7 +1394,6 @@ const renderTable = () => {
     }
 };
 
-// ソート中はD&D無効化（フィルタ中は許可: 全体順序の完全保証は不要なため）
 const isSortableDisabled = () => {
     return viewState.sortField !== '';
 };
@@ -1426,7 +1416,6 @@ const initSortable = () => {
     });
 };
 
-// 非表示アイテムの相対順序は維持
 const handleSortEnd = (evt) => {
     if (evt.oldDraggableIndex === evt.newDraggableIndex) return;
     const visibleItems = getVisibleItems();
@@ -1459,7 +1448,6 @@ const bindStaticEvents = () => {
         }
     });
 
-    // レコード1件選択時のみ有効（pasteZone 以外で発火）
     document.addEventListener('paste', (e) => {
         if (uiState.selectedIds.size !== 1) return;
         const rawText = (e.clipboardData || window.clipboardData)
@@ -1510,7 +1498,6 @@ const bindStaticEvents = () => {
         th.addEventListener('click', () => sortTable(th.dataset.sort));
     });
 
-    // JSON出力ボタンとCmd/Ctrl+クリック以外の全クリックで選択を解除
     document.addEventListener('click', (e) => {
         if (e.metaKey || e.ctrlKey) return;
         if (e.target.closest('#exportSelectedBtn')) return;

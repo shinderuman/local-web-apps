@@ -1,6 +1,3 @@
-// CSVデコード・解析の純粋関数
-// ブラウザ: window.CSV_LOGIC にエクスポート
-// Node: module.exports にエクスポート
 ((root, factory) => {
     const CSV_LOGIC = factory();
 
@@ -25,7 +22,6 @@
         }
     };
 
-    // 引用符・改行・末尾空欄を維持した二次元配列へ
     const parseCsvRows = (text) => {
         const rows = [];
         let row = [];

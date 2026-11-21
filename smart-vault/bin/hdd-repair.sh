@@ -1,8 +1,5 @@
 #!/bin/bash
 
-# hdd-repair.sh — 外付けディスク全体へ fio で CRC＋オフセットパターン書込と読戻し照合を行い不良セクタの再割当てを促す
-# 導入: brew install fio jq
-# 終了コード: 0=成功 / 1=異常・JSON不正・対象変化など / 2=I/O・検証エラー検出
 
 set -o pipefail
 
@@ -149,7 +146,6 @@ persist_locks() {
     local final_locks=()
     local item i
 
-    # 接続されていないディスクの既存ロックは維持
     for item in "${SAVED_LOCKS[@]}"; do
         if ! contains_key "$item" "${DISK_KEYS[@]}"; then
             final_locks+=("$item")
@@ -165,7 +161,6 @@ persist_locks() {
     save_locks "${final_locks[@]}"
 }
 
-# 戻り値: 0=成功 / 1=異常・対象変化 / 2=I/O・検証エラー検出
 run_repair() {
     local device="$1"
     local sel_model="$2"
@@ -181,7 +176,6 @@ run_repair() {
     local fio_json="$TEMP_DIR/fio.json"
     local fio_err="$TEMP_DIR/fio.stderr"
 
-    # 実行直前の再照合（抜き差しで対象が変わっていないか）
     local summary now_model now_size now_protocol now_block_size
     if ! summary=$(fetch_disk_summary "$device" "$info_plist"); then
         echo "対象ディスクの情報を取得できませんでした。中止します。"
@@ -199,7 +193,6 @@ run_repair() {
 
     local disk_size="$now_size"
 
-    # bs が論理ブロックサイズの倍数であることを確認
     local io_bs_bytes
     if ! io_bs_bytes=$(bs_to_bytes "$io_bs"); then
         echo "不正なブロックサイズです: $io_bs"
@@ -226,17 +219,11 @@ run_repair() {
         return 1
     fi
 
-    # fio は root 権限で動くためユーザー権限で事前作成し、所有者・権限を維持して後続の awk/jq が読めるようにする
     : > "$fio_output" || {
         echo "fio 出力ファイルを作成できませんでした"
         return 1
     }
 
-    # --time_based/--runtime は verify フェーズが走らなくなるため使わない
-    # end_fsync は macOS の raw デバイスで ENOTTY になるため付けない
-    # --allow_file_create=0 で raw デバイス消失時にファイル新規作成を防ぐ
-    # --verify_state_save=0 で再利用しない verify state ファイルを出さない
-    # --output=<file> でJSONを別ファイルへ出すと stdout へ ETA 進捗が同一行更新される
     local fio_args=(
         --name=surface-repair
         --filename="$raw_device"
@@ -266,8 +253,6 @@ run_repair() {
         cat "$fio_err" >&2
     fi
 
-    # fio はエラー時に結果JSONの先頭へ平文メッセージを書くことがある。最初の "{" 以降を抽出する。
-    # 壊れかけディスクではエラー行が大量になるため JSON前方出力は一時ファイルへ切り出す
     awk '
         /^[[:space:]]*\{/ { exit }
         { print }
@@ -281,7 +266,6 @@ run_repair() {
         in_json { print }
     ' "$fio_output" > "$fio_json"
 
-    # continue_on_error=all で total_err は必ず記録される。欠落時は JSON 不正
     if ! "$JQ_BIN" -e '
         (.jobs | type) == "array" and
         (.jobs | length) == 1 and

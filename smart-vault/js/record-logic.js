@@ -1,7 +1,3 @@
-// レコード集計・表示・並び替えの純粋関数
-// ブラウザ: window.RECORD_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const countRecordsByType = (records, filterTypes) => {
         const counts = Object.fromEntries(filterTypes.map((type) => [type, 0]));

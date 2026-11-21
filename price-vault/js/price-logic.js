@@ -1,7 +1,3 @@
-// 価格計算・ソート・バリデーションの純粋関数
-// ブラウザ: window.PRICE_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const validHistories = (children) => {
         return (children || []).filter((c) => !isNaN(Number(c.price)));

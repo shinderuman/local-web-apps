@@ -1,7 +1,3 @@
-// インポートデータ検証の純粋関数
-// ブラウザ: window.EXPORT_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const isValidProduct = (rec) => {
         if (!rec || typeof rec !== 'object') return false;

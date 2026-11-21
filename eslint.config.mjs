@@ -8,11 +8,9 @@ export default [
             ecmaVersion: 'latest',
             sourceType: 'script',
             globals: {
-                // 環境組み込み（globalsパッケージで一括定義）
                 ...globals.browser,
                 ...globals.node,
 
-                // Tampermonkey/Greasemonkey globals（globalsパッケージに含まれない特殊グローバル）
                 unsafeWindow: 'readonly',
                 GM_setValue: 'readonly',
                 GM_getValue: 'readonly',
@@ -33,12 +31,10 @@ export default [
                 GM_setClipboard: 'readonly',
                 GM_info: 'readonly',
 
-                // 外部ライブラリ（js/lib/ 配下）
                 Sortable: 'readonly'
             }
         },
         rules: {
-            // ベストプラクティス（構文・バグ検出）
             'no-unused-vars': ['warn'],
             'no-console': ['off'],
             'no-undef': ['error'],
@@ -46,11 +42,9 @@ export default [
             'no-duplicate-case': ['error'],
             'no-unreachable': ['error'],
 
-            // ES6+
             'prefer-const': ['warn'],
             'no-var': ['warn']
         }
     },
-    // Prettier と競合するスタイルルールを無効化（最後に適用）
     prettier
 ];

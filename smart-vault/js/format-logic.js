@@ -1,7 +1,3 @@
-// 表示文字列フォーマットの純粋関数
-// ブラウザ: window.FORMAT_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const formatHours = (val) => (val === 0 ? '不明' : val + ' H');
 

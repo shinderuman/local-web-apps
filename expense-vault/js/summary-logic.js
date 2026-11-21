@@ -1,6 +1,3 @@
-// 期間絞り込み・カテゴリ集計の純粋関数
-// ブラウザ: window.SUMMARY_LOGIC にエクスポート
-// Node: module.exports にエクスポート
 ((root, factory) => {
     const SUMMARY_LOGIC = factory();
 

@@ -1,6 +1,4 @@
 #!/bin/bash
-# 共通UI・ディスク情報ヘルパー（各 *.sh から source される）
-# read_key / select_menu / select_menu_lock を提供する
 
 read_key() {
     local key
@@ -19,7 +17,6 @@ read_key() {
     echo -n "$key"
 }
 
-# 矢印キーで選択肢を移動し、選択された index を return
 select_menu() {
     local title="$1"
     shift
@@ -69,15 +66,12 @@ select_menu() {
     return "$cursor"
 }
 
-# select_menu ＋ Tab キーによるロックトグル。$2 は呼び出し元スコープの
-# ロック状態配列(0=非ロック/1=ロック)の変数名。Tab でカーソル位置をトグルして継続。
 select_menu_lock() {
     local title="$1"
     local locked_var="$2"
     shift 2
     local options=("$@")
 
-    # ロック配列を間接参照し、options 長に合わせて不足分を 0 埋め
     local locked=()
     eval "locked=(\"\${$locked_var[@]}\")"
     while [ "${#locked[@]}" -lt "${#options[@]}" ]; do
@@ -140,14 +134,7 @@ select_menu_lock() {
     return "$cursor"
 }
 
-# ========================================
-# ディスク情報ヘルパー（hdd-repair.sh / timemachine-clone.sh で共有）
-# 呼び出し元は JQ_BIN を定義しておくこと
-# ========================================
 
-# 外付けディスク（物理＋AppleRAID仮想）を1行1つ出力。内蔵・APFS synthesized・
-# パーティション(diskNsM)は除外。RAIDメンバー個別ディスクは除外し RAID Device Node
-# のみ出す（メンバーを直接選ぶとRAID構成を破壊するため）
 collect_disks() {
     local seen physical raid_disks d internal
 
@@ -158,7 +145,6 @@ collect_disks() {
     raid_disks=$(diskutil appleRAID list 2>/dev/null \
         | awk '/Device Node:/ { print $3 }')
 
-    # Apple_RAID パーティションを持つ物理ディスクはRAIDメンバーのため除外
     while IFS= read -r d; do
         [ -n "$d" ] || continue
         if diskutil list "/dev/$d" 2>/dev/null | grep -qE 'Apple_RAID(_Offline)?'; then
@@ -209,10 +195,6 @@ plist_value() {
     plutil -extract "$key" raw -o - "$plist" 2>/dev/null
 }
 
-# diskutil info の plist を1回取得し主要情報を Unit Separator 区切りで出力。
-# 抜き差し中の情報混在を防ぐため1回の取得から全項目を読み取る。
-# いずれかが不正または内蔵ディスクなら return 1。
-# 標準出力: "モデル<US>容量<US>プロトコル<US>論理ブロックサイズ"
 fetch_disk_summary() {
     local device="$1"
     local plist="$2"

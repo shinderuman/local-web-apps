@@ -131,7 +131,6 @@ button:hover {
 .btn-secondary:hover {
     background-color: #2d3748;
 }
-/* 選択0件時のダウンロードボタン: 操作不可を示す薄い見た目（クリック自体は可能） */
 .btn-dimmed {
     background-color: #cbd5e0;
     color: #a0aec0;
@@ -233,7 +232,6 @@ button:hover {
     display: inline-block;
 }
 
-/* ベンチ評価（値の下線で表示・理想/正常/少し遅い/異常） */
 .bench-rate-ideal {
     border-bottom: 3px solid #38a169;
 }
@@ -384,7 +382,6 @@ tr.unknown-type-row.row-updated {
     background-color: #f7fafc;
     border-color: #cbd5e0;
 }
-/* 用途列: ホバー枠を無効化（タグ配色で編集可能を示す） */
 .clickable-cell.no-hover:hover {
     background-color: transparent;
     border-color: transparent;
@@ -468,7 +465,6 @@ tr.unknown-type-row.row-updated {
 .model-cell {
     font-weight: 500;
 }
-/* S/N列: 省略表示・控えめなグレー（ブラウザ検索ヒット用、title属性で全文表示） */
 .serial-cell {
     color: #718096;
     max-width: 150px;
@@ -492,7 +488,6 @@ tr.unknown-type-row.row-updated {
     align-items: center;
 }
 
-/* 判定理由のキーワード: ツールチップ付き、控えめな下線 */
 .reason-keyword {
     color: #2b6cb0;
     border-bottom: 1px dotted #a0aec0;
@@ -543,7 +538,6 @@ tr.unknown-type-row.row-updated {
     display: none !important;
 }
 
-/* 選択中行のハイライト（hover・unknown-type-row より優先するため !important） */
 tr.item-row.row-selected {
     background-color: #ebf8ff !important;
 }

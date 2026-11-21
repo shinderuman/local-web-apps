@@ -1,7 +1,3 @@
-// UI状態のシリアライズ/デシリアライズ純粋関数
-// ブラウザ: window.UI_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const serializeUIState = (state) => {
         return JSON.stringify(state);
@@ -27,7 +23,6 @@
         }
     };
 
-    // 同じカードの明示的な再トグル操作だけで選択を解除する
     const shouldClearSynopsisSelection = (
         currentItemId,
         nextItemId,

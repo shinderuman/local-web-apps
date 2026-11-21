@@ -1,7 +1,3 @@
-// 期間指定のシリアライズ/デシリアライズ純粋関数
-// ブラウザ: window.PERIOD_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const isValidMonth = (value) => {
         if (typeof value !== 'string') {

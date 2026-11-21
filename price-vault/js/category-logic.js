@@ -1,7 +1,3 @@
-// カテゴリ抽出・件数カウントの純粋関数
-// ブラウザ: window.CATEGORY_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const extractCategories = (products) => {
         const names = (products || [])

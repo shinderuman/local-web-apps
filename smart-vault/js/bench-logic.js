@@ -1,9 +1,4 @@
-// fio ベンチマーク結果のパース純粋関数
-// ブラウザ: window.BENCH_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
-    // 各グループ [理想, 正常, 少し遅い] の下限。単位: Seq帯域=MiB/s, IOPS=個, レイテンシ=ms
     const BENCH_THRESHOLDS = {
         seqBwMiB: {
             nvme: [3500, 2000, 1000],
@@ -37,7 +32,6 @@
         };
     };
 
-    // meanではなくp99（外れ値含む最悪応答性を評価するため）
     const extractP99LatencyNs = (read) => {
         const percentile = '99.000000';
         if (read.clat_ns?.percentile?.[percentile]) {

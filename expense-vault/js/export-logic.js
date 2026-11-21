@@ -1,6 +1,3 @@
-// バックアップ構築・検証の純粋関数
-// ブラウザ: window.EXPORT_LOGIC にエクスポート
-// Node: module.exports にエクスポート
 ((root, factory) => {
     const EXPORT_LOGIC = factory();
 

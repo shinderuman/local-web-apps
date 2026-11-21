@@ -1,7 +1,3 @@
-// ベンダー名判定の純粋関数
-// ブラウザ: window.VENDOR_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const detectVendor = (data, modelName) => {
         const upper = modelName.toUpperCase();
@@ -24,7 +20,6 @@
             return 'Western Digital';
         if (upper.includes('HGST')) return 'HGST';
         if (upper.includes('HITACHI')) return 'HITACHI';
-        // ST + 数字 で始まる（"HGST"のST誤判定を避けるため境界チェック）
         if (upper.includes('SEAGATE') || /\bST\d/.test(upper)) return 'Seagate';
         if (upper.includes('TOSHIBA')) return 'Toshiba';
         if (upper.includes('KIOXIA')) return 'Kioxia';

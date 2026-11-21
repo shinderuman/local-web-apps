@@ -1,7 +1,6 @@
 const APP_LIST_EL = document.getElementById('app-list');
 const MESSAGE_EL = document.getElementById('launcher-message');
 
-// autoindex 候補から除外する非アプリディレクトリ
 const NON_APP_DIRS = [
     'node_modules',
     '.git',
@@ -74,7 +73,6 @@ const fetchAppsLive = async () => {
     return metas.filter(Boolean).sort((a, b) => a.id.localeCompare(b.id));
 };
 
-// ディレクトリリンクは末尾 / を持つ（Apache/nginx 共通）。ファイルリンク・通常HTMLは除外
 const parseCandidateDirs = (html) => {
     const doc = new DOMParser().parseFromString(html, 'text/html');
     const dirs = [];

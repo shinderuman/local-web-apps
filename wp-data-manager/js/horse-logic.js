@@ -1,7 +1,3 @@
-// 系統データ関連の純粋関数
-// ブラウザ: window.HORSE_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 ((root, factory) => {
     const STALLION_AGE_THRESHOLD = 10;
 

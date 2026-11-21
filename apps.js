@@ -1,5 +1,3 @@
-// このファイルは scripts/build-apps.js が自動生成したアプリ一覧マニフェストです。
-// 手動で編集しないこと。アプリ追加・タイトル変更時は `node scripts/build-apps.js` で再生成。
 window.APPS = [
     {
         "id": "expense-vault",

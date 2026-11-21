@@ -1,13 +1,8 @@
-// フィルタ・ゴミ箱判定の純粋関数
-// ブラウザ: window.FILTER_LOGIC にエクスポート
-// Node: module.exports にエクスポート
-
 const KINDLE_URL_PATTERN = /^https?:\/\/read\.amazon\.co\.jp\//;
 
 ((root, factory) => {
     const isKindleUrl = (url) => KINDLE_URL_PATTERN.test(url);
 
-    // 壊れたデータは未取得扱い
     const hasSynopsis = (item) =>
         Array.isArray(item.synopsis) && item.synopsis.length > 0;
 
@@ -60,14 +55,11 @@ const KINDLE_URL_PATTERN = /^https?:\/\/read\.amazon\.co\.jp\//;
         return groups.some((g) => g.id === groupId) ? groupId : null;
     };
 
-    // parseBaseTitleで巻数等を除去した作品名の先頭n文字を重複キーとする
-    // parseBaseTitleは引数で受け取る（Nodeテスト時のrequire順への依存を避ける）
     const duplicateKey = (item, n, parseBaseTitle) => {
         const base = parseBaseTitle(item.title);
         return base.slice(0, n);
     };
 
-    // 同じキー（先頭n文字一致）が2件以上のアイテムのみを残す
     const filterDuplicates = (items, n, parseBaseTitle) => {
         const counts = {};
         items.forEach((item) => {

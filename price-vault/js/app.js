@@ -122,7 +122,6 @@ const todayStr = () => {
     return `${d.getFullYear()}-${mm}-${dd}`;
 };
 
-// 「すべて」選択時は未分類をデフォルトに
 const defaultCategoryFromTab = () => {
     return viewState.selectedCategory === 'all'
         ? UNCATEGORIZED
@@ -219,7 +218,6 @@ const readFormCategory = () => {
     return select.value;
 };
 
-// 買った店は連続登録のため残す
 const resetForm = () => {
     document.getElementById('inputName').value = '';
     document.getElementById('inputPrice').value = '';
@@ -515,7 +513,6 @@ const deleteProduct = async (id) => {
     refreshDataView();
 };
 
-// children0件なら商品自体を削除
 const deleteHistory = async (productId, index) => {
     const product = await getProduct(productId);
     if (!product) return;
@@ -736,7 +733,6 @@ const initApp = () => {
     initDragAndDrop();
 };
 
-// 実行順序依存のため末尾に配置
 const request = indexedDB.open(DB.NAME, DB.VERSION);
 request.onupgradeneeded = (e) => {
     const database = e.target.result;
