@@ -309,7 +309,8 @@ button:hover {
     font-size: 9px;
     margin-left: 2px;
 }
-.card-img.blurred {
+.card-img.blurred,
+.synopsis-image.blurred {
     filter: blur(20px);
 }
 
@@ -485,6 +486,16 @@ button:hover {
     padding: 12px;
     overflow-y: auto;
     flex: 1;
+}
+.synopsis-image-link {
+    display: block;
+    margin-bottom: 12px;
+}
+.synopsis-image {
+    display: block;
+    width: 100%;
+    height: auto;
+    clip-path: inset(0 round 4px);
 }
 .synopsis-volume {
     margin-bottom: 16px;

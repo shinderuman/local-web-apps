@@ -933,6 +933,14 @@ const clearCardFocus = (stateKey, className) => {
         .forEach((c) => c.classList.remove(className));
 };
 
+const createItemLink = (url) => {
+    const link = document.createElement('a');
+    link.href = url;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    return link;
+};
+
 const showSynopsisPanel = (
     item,
     editedState,
@@ -960,14 +968,18 @@ const showSynopsisPanel = (
 
     setCardFocus('synopsisPanelItemId', item.id, 'synopsis-active');
 
-    const titleLink = document.createElement('a');
-    titleLink.href = item.url;
-    titleLink.target = '_blank';
-    titleLink.rel = 'noopener noreferrer';
+    const titleLink = createItemLink(item.url);
     titleLink.textContent = item.title;
     titleEl.replaceChildren(titleLink);
     bodyEl.innerHTML = '';
     appendSynopsisCreatedAt(item, bodyEl);
+    if (item.image) {
+        const imageLink = createItemLink(item.url);
+        imageLink.className = 'synopsis-image-link';
+        imageLink.setAttribute('aria-label', item.title);
+        imageLink.appendChild(createItemImage(item.image, 'synopsis-image'));
+        bodyEl.appendChild(imageLink);
+    }
     renderSynopsisContent(item, bodyEl);
     renderSynopsisForm(item, bodyEl, editedState);
 };
@@ -1581,17 +1593,20 @@ const createDeleteButton = (itemId, className, label) => {
     return btn;
 };
 
+const createItemImage = (src, className) => {
+    const img = document.createElement('img');
+    img.className = className;
+    img.alt = '';
+    img.src = src;
+    img.classList.toggle('blurred', uiState.blurEnabled);
+    return img;
+};
+
 const createCardImage = (item) => {
     const imgBox = document.createElement('div');
     imgBox.className = 'card-img-box';
     if (item.image) {
-        const img = document.createElement('img');
-        img.className = 'card-img';
-        img.src = item.image;
-        if (uiState.blurEnabled) {
-            img.classList.add('blurred');
-        }
-        imgBox.appendChild(img);
+        imgBox.appendChild(createItemImage(item.image, 'card-img'));
     }
     return imgBox;
 };
@@ -1985,7 +2000,7 @@ document.getElementById('toggleBlurBtn').addEventListener('click', () => {
     btn.style.backgroundColor = uiState.blurEnabled ? '#c62828' : '';
     btn.style.color = uiState.blurEnabled ? '#fff' : '';
     btn.textContent = uiState.blurEnabled ? '🔓 ぼかし解除' : '🔒 ぼかし';
-    document.querySelectorAll('.card-img').forEach((img) => {
+    document.querySelectorAll('.card-img, .synopsis-image').forEach((img) => {
         img.classList.toggle('blurred', uiState.blurEnabled);
     });
 });
