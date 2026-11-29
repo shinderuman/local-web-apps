@@ -45,11 +45,20 @@
         return -1;
     };
 
+    const pickRandomItem = (items, openedIds, randomValue) => {
+        const remaining = items.filter((item) => !openedIds.has(item.id));
+        const startsNewRound = remaining.length === 0;
+        const candidates = startsNewRound ? items : remaining;
+        const item = candidates[Math.floor(randomValue * candidates.length)];
+        return { item, startsNewRound };
+    };
+
     const UI_LOGIC = {
         serializeUIState,
         deserializeUIState,
         shouldClearSynopsisSelection,
-        getNextCardIndex
+        getNextCardIndex,
+        pickRandomItem
     };
 
     factory(root, UI_LOGIC);

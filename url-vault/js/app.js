@@ -66,6 +66,7 @@ const editState = {
 
 const uiState = {
     synopsisPanelItemId: null,
+    randomOpenedItemIds: new Set(),
     toastTimer: null,
     toastVisible: false,
     blurEnabled: false,
@@ -115,7 +116,8 @@ const {
     serializeUIState,
     deserializeUIState,
     shouldClearSynopsisSelection,
-    getNextCardIndex
+    getNextCardIndex,
+    pickRandomItem
 } = window.UI_LOGIC;
 const { selectAsinItems, extractAsins } = window.ASIN_LOGIC;
 
@@ -1411,12 +1413,18 @@ const executeAsinExport = () => {
 };
 
 const openRandomVisibleItem = () => {
-    const items = filterState.visibleItems;
-    if (items.length === 0) {
+    const openedIds = uiState.randomOpenedItemIds;
+    const { item, startsNewRound } = pickRandomItem(
+        filterState.visibleItems,
+        openedIds,
+        Math.random()
+    );
+    if (!item) {
         showToast('表示中のアイテムがありません', { error: true });
         return;
     }
-    const item = items[Math.floor(Math.random() * items.length)];
+    if (startsNewRound) openedIds.clear();
+    openedIds.add(item.id);
     showSynopsisPanel(item);
     const card = document.querySelector(`.card[data-id="${item.id}"]`);
     if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -1957,9 +1965,36 @@ document
     .getElementById('executeAsinExportBtn')
     .addEventListener('click', executeAsinExport);
 
-document
-    .getElementById('randomOpenBtn')
-    .addEventListener('click', openRandomVisibleItem);
+const randomOpenBtn = document.getElementById('randomOpenBtn');
+randomOpenBtn.addEventListener('click', openRandomVisibleItem);
+
+const resetRandomOpenHistory = (e) => {
+    if (
+        randomOpenBtn.contains(e.target) &&
+        (e.type === 'click' ||
+            (e.type === 'pointerdown' && e.button === 0) ||
+            (e.type === 'keydown' && (e.key === 'Enter' || e.key === ' ')))
+    ) {
+        return;
+    }
+    uiState.randomOpenedItemIds.clear();
+};
+
+for (const type of [
+    'pointerdown',
+    'click',
+    'contextmenu',
+    'keydown',
+    'input',
+    'change',
+    'paste',
+    'wheel'
+]) {
+    document.addEventListener(type, resetRandomOpenHistory, {
+        capture: true,
+        passive: true
+    });
+}
 
 document.getElementById('toggleNavBtn').addEventListener('click', () => {
     const navContainer = document.getElementById('navContainer');

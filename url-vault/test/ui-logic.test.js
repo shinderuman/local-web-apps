@@ -4,7 +4,8 @@ const {
     serializeUIState,
     deserializeUIState,
     shouldClearSynopsisSelection,
-    getNextCardIndex
+    getNextCardIndex,
+    pickRandomItem
 } = require('../js/ui-logic.js');
 
 test('serializeUIState: 状態オブジェクトをJSON文字列化', () => {
@@ -128,4 +129,28 @@ test('getNextCardIndex: 上下に行がなければ移動しない', () => {
     assert.strictEqual(getNextCardIndex(1, 'ArrowUp', 5, 3), -1);
     assert.strictEqual(getNextCardIndex(3, 'ArrowDown', 5, 3), -1);
     assert.strictEqual(getNextCardIndex(0, 'ArrowDown', 3, 3), -1);
+});
+
+test('pickRandomItem: 表示中の5件を一巡するまで同じカードを選ばない', () => {
+    const items = [3, 5, 8, 13, 21].map((id) => ({ id }));
+    const openedIds = new Set();
+    for (let index = 0; index < items.length; index++) {
+        const { item, startsNewRound } = pickRandomItem(items, openedIds, 0.5);
+        assert.strictEqual(startsNewRound, false);
+        assert.strictEqual(openedIds.has(item.id), false);
+        openedIds.add(item.id);
+    }
+    assert.deepStrictEqual(openedIds, new Set(items.map(({ id }) => id)));
+    assert.deepStrictEqual(pickRandomItem(items, openedIds, 0.5), {
+        item: items[2],
+        startsNewRound: true
+    });
+});
+
+test('pickRandomItem: 履歴をリセットすると同じカードも候補に戻る', () => {
+    const items = [{ id: 2 }, { id: 5 }];
+    const openedIds = new Set([2]);
+    assert.strictEqual(pickRandomItem(items, openedIds, 0).item, items[1]);
+    openedIds.clear();
+    assert.strictEqual(pickRandomItem(items, openedIds, 0).item, items[0]);
 });
