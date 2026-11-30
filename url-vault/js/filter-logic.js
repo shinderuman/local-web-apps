@@ -55,6 +55,24 @@ const KINDLE_URL_PATTERN = /^https?:\/\/read\.amazon\.co\.jp\//;
         return groups.some((g) => g.id === groupId) ? groupId : null;
     };
 
+    const sortFilterEntries = (entries) =>
+        [...entries].sort(
+            (a, b) =>
+                (a.sortOrder ?? Infinity) - (b.sortOrder ?? Infinity) ||
+                a.id - b.id
+        );
+
+    const reorderFilterEntries = (entries, orderedIds) => {
+        const positions = new Map(orderedIds.map((id, index) => [id, index]));
+        return sortFilterEntries(entries)
+            .sort(
+                (a, b) =>
+                    (positions.get(a.id) ?? Infinity) -
+                    (positions.get(b.id) ?? Infinity)
+            )
+            .map((entry, sortOrder) => ({ ...entry, sortOrder }));
+    };
+
     const duplicateKey = (item, n, parseBaseTitle) => {
         const base = parseBaseTitle(item.title);
         return base.slice(0, n);
@@ -83,6 +101,8 @@ const KINDLE_URL_PATTERN = /^https?:\/\/read\.amazon\.co\.jp\//;
         updateGroupMemory,
         getRememberedGroup,
         validateRememberedGroup,
+        sortFilterEntries,
+        reorderFilterEntries,
         duplicateKey,
         filterDuplicates,
         isNoSynopsisItem,

@@ -22,6 +22,24 @@
                     />
                     <button id="addWindowBtn">追加</button>
                 </div>
+                <form id="windowEditForm" class="filter-edit-form">
+                    <fieldset disabled>
+                        <label for="windowNameInput">選択中のウィンドウ</label>
+                        <div class="form-row">
+                            <input
+                                type="text"
+                                id="windowNameInput"
+                                name="filterName"
+                                placeholder="上部でウィンドウを選択"
+                                required
+                            />
+                            <button type="submit">名前変更</button>
+                            <button type="button" class="btn-danger">
+                                削除
+                            </button>
+                        </div>
+                    </fieldset>
+                </form>
             </div>
 
             <div class="section-box">
@@ -37,6 +55,24 @@
                     />
                     <button id="addGroupBtn">追加</button>
                 </div>
+                <form id="groupEditForm" class="filter-edit-form">
+                    <fieldset disabled>
+                        <label for="groupNameInput">選択中のグループ</label>
+                        <div class="form-row">
+                            <input
+                                type="text"
+                                id="groupNameInput"
+                                name="filterName"
+                                placeholder="上部でグループを選択"
+                                required
+                            />
+                            <button type="submit">名前変更</button>
+                            <button type="button" class="btn-danger">
+                                削除
+                            </button>
+                        </div>
+                    </fieldset>
+                </form>
             </div>
 
             <div class="section-box">

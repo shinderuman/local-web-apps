@@ -101,6 +101,8 @@ const {
     updateGroupMemory,
     getRememberedGroup,
     validateRememberedGroup,
+    sortFilterEntries,
+    reorderFilterEntries,
     filterDuplicates,
     isNoSynopsisItem
 } = window.FILTER_LOGIC;
@@ -302,7 +304,7 @@ const ensureTrashExists = () => {
 const updateSelectBoxes = () => {
     const tx = db.transaction(['windows', 'groups'], 'readonly');
     tx.objectStore('windows').getAll().onsuccess = (e) => {
-        const windows = e.target.result;
+        const windows = sortFilterEntries(e.target.result);
         const targetWin = document.getElementById('targetWindowSelect');
         const itemWin = document.getElementById('itemWindowSelect');
 
@@ -334,8 +336,12 @@ const updateGroupSelectBox = () => {
 
     const tx = db.transaction(['groups'], 'readonly');
     tx.objectStore('groups').getAll().onsuccess = (e) => {
-        const groups = e.target.result.filter((g) => g.windowId === winId);
-        groups.forEach((g) => itemGroupSelect.add(new Option(g.name, g.id)));
+        const groups = sortFilterEntries(
+            e.target.result.filter((g) => g.windowId === winId)
+        );
+        itemGroupSelect.replaceChildren(
+            ...groups.map((g) => new Option(g.name, g.id))
+        );
 
         if (prevGroupVal) itemGroupSelect.value = prevGroupVal;
     };
@@ -358,8 +364,12 @@ const syncItemSelects = () => {
 
     const tx = db.transaction(['groups'], 'readonly');
     tx.objectStore('groups').getAll().onsuccess = (e) => {
-        const groups = e.target.result.filter((g) => g.windowId === winId);
-        groups.forEach((g) => itemGroup.add(new Option(g.name, g.id)));
+        const groups = sortFilterEntries(
+            e.target.result.filter((g) => g.windowId === winId)
+        );
+        itemGroup.replaceChildren(
+            ...groups.map((g) => new Option(g.name, g.id))
+        );
         if (filterState.selectedGroupId !== null) {
             itemGroup.value = filterState.selectedGroupId;
         } else if (prevGroupVal) {
@@ -1203,33 +1213,36 @@ const changeWindow = (windowId) => {
     applyFilterChange(windowId, remembered);
 };
 
-const onFilterIconClick = (e, handler) => {
-    e.stopPropagation();
-    handler();
+const createFilterButton = (entry, isActive, onSelect, canReorder = true) => {
+    const btn = document.createElement('button');
+    btn.className = isActive ? 'filter-btn active' : 'filter-btn';
+    btn.onclick = onSelect;
+    const label = document.createElement('span');
+    label.className = 'filter-label';
+    label.textContent = entry.name;
+    btn.appendChild(label);
+    if (canReorder) {
+        btn.dataset.filterId = entry.id;
+    }
+    return btn;
 };
 
-const appendFilterIcons = (btn, editHandler, deleteHandler) => {
-    const editIcon = document.createElement('span');
-    editIcon.className = 'icon edit-icon';
-    editIcon.textContent = '✏';
-    editIcon.onclick = (e) => onFilterIconClick(e, editHandler);
-    btn.appendChild(editIcon);
-
-    const delIcon = document.createElement('span');
-    delIcon.className = 'icon delete-icon';
-    delIcon.textContent = '×';
-    delIcon.onclick = (e) => onFilterIconClick(e, deleteHandler);
-    btn.appendChild(delIcon);
-};
-
-const renderFilters = () => {
+const renderFilters = ({ syncSelections = true } = {}) => {
     const myId = ++filterState.renderId;
     const winRow = document.getElementById('windowFilterRow');
     const tx = db.transaction(['windows', 'groups'], 'readonly');
     tx.objectStore('windows').getAll().onsuccess = (e) => {
         if (myId !== filterState.renderId) return;
         winRow.innerHTML = '';
-        const windows = e.target.result;
+        const windows = sortFilterEntries(e.target.result);
+        updateFilterEditForm(
+            'windowEditForm',
+            windows.find(
+                (w) =>
+                    w.id === filterState.selectedWindowId &&
+                    w.id !== TRASH.WINDOW_ID
+            )
+        );
 
         const allBtn = document.createElement('button');
         allBtn.className = `filter-btn ${filterState.selectedWindowId === null ? 'active' : ''}`;
@@ -1239,21 +1252,13 @@ const renderFilters = () => {
 
         windows.forEach((w) => {
             if (w.id === TRASH.WINDOW_ID) return;
-            const btn = document.createElement('button');
-            const classes = ['filter-btn'];
-            if (filterState.selectedWindowId === w.id) classes.push('active');
-            if (editState.isEditMode) classes.push('editable-btn');
-            btn.className = classes.join(' ');
-            btn.textContent = w.name;
-            btn.onclick = () => changeWindow(w.id);
-            if (editState.isEditMode) {
-                appendFilterIcons(
-                    btn,
-                    () => startEditFilter(w.id, 'windows', w.name, btn),
-                    () => deleteWindow(w.id, w.name)
-                );
-            }
-            winRow.appendChild(btn);
+            winRow.appendChild(
+                createFilterButton(
+                    w,
+                    filterState.selectedWindowId === w.id,
+                    () => changeWindow(w.id)
+                )
+            );
         });
 
         const trashWindow = windows.find((w) => w.id === TRASH.WINDOW_ID);
@@ -1268,15 +1273,18 @@ const renderFilters = () => {
             winRow.appendChild(trashBtn);
         }
         renderGroupFilters(tx);
-        syncItemSelects();
+        if (syncSelections) syncItemSelects();
         renderAsinPanel(tx, windows);
     };
 };
 
 const renderGroupFilters = (tx) => {
     const myId = filterState.renderId;
+    const windowId = filterState.selectedWindowId;
     const groupRow = document.getElementById('groupFilterRow');
-    if (filterState.selectedWindowId === null) {
+    if (windowId === null) {
+        updateFilterEditForm('groupEditForm');
+        delete groupRow.dataset.windowId;
         groupRow.innerHTML =
             '<span style="font-size:11px; color:#555;">ウィンドウを選択してください</span>';
         return;
@@ -1284,12 +1292,23 @@ const renderGroupFilters = (tx) => {
     tx.objectStore('groups').getAll().onsuccess = (e) => {
         if (myId !== filterState.renderId) return;
         groupRow.innerHTML = '';
-        const groups = e.target.result.filter(
-            (g) => g.windowId === filterState.selectedWindowId
+        groupRow.dataset.windowId = windowId;
+        const groups = sortFilterEntries(
+            e.target.result.filter((g) => g.windowId === windowId)
         );
         filterState.selectedGroupId = validateRememberedGroup(
             filterState.selectedGroupId,
             groups
+        );
+        updateFilterEditForm(
+            'groupEditForm',
+            windowId === TRASH.WINDOW_ID
+                ? undefined
+                : groups.find(
+                      (g) =>
+                          g.id === filterState.selectedGroupId &&
+                          g.id !== TRASH.GROUP_ID
+                  )
         );
 
         const allBtn = document.createElement('button');
@@ -1300,22 +1319,14 @@ const renderGroupFilters = (tx) => {
         groupRow.appendChild(allBtn);
 
         groups.forEach((g) => {
-            const btn = document.createElement('button');
-            const classes = ['filter-btn'];
-            if (filterState.selectedGroupId === g.id) classes.push('active');
-            if (editState.isEditMode) classes.push('editable-btn');
-            btn.className = classes.join(' ');
-            btn.textContent = g.name;
-            btn.onclick = () =>
-                applyFilterChange(filterState.selectedWindowId, g.id);
-            if (editState.isEditMode) {
-                appendFilterIcons(
-                    btn,
-                    () => startEditFilter(g.id, 'groups', g.name, btn),
-                    () => deleteGroup(g.id, g.name)
-                );
-            }
-            groupRow.appendChild(btn);
+            groupRow.appendChild(
+                createFilterButton(
+                    g,
+                    filterState.selectedGroupId === g.id,
+                    () => applyFilterChange(windowId, g.id),
+                    windowId !== TRASH.WINDOW_ID && g.id !== TRASH.GROUP_ID
+                )
+            );
         });
     };
 };
@@ -1351,8 +1362,10 @@ const renderAsinPanel = (tx, windows) => {
 
     tx.objectStore('groups').getAll().onsuccess = (e) => {
         if (myId !== filterState.renderId) return;
-        const groups = e.target.result.filter(
-            (g) => g.windowId === filterState.selectedWindowId
+        const groups = sortFilterEntries(
+            e.target.result.filter(
+                (g) => g.windowId === filterState.selectedWindowId
+            )
         );
         renderAsinGroupList(groups);
     };
@@ -1430,50 +1443,66 @@ const openRandomVisibleItem = () => {
     if (card) card.scrollIntoView({ behavior: 'smooth', block: 'center' });
 };
 
-const startEditFilter = (id, storeName, currentName, btnElement) => {
-    let finished = false;
-    const input = document.createElement('input');
-    input.type = 'text';
-    input.className = 'edit-input';
-    input.value = currentName;
-    btnElement.textContent = '';
-    btnElement.appendChild(input);
-    input.focus();
+const updateFilterEditForm = (formId, entry) => {
+    const form = document.getElementById(formId);
+    const input = form.elements.namedItem('filterName');
+    const entryId = entry ? String(entry.id) : '';
+    const name = entry?.name ?? '';
+    const canEdit = editState.isEditMode && Boolean(entry);
+    form.querySelector('fieldset').disabled = !canEdit;
+    if (
+        !canEdit ||
+        form.dataset.entryId !== entryId ||
+        input.value === input.defaultValue ||
+        input.value.trim() === name
+    ) {
+        input.value = name;
+    }
+    input.defaultValue = name;
+    form.dataset.entryId = entryId;
+};
 
-    const finishEdit = () => {
-        if (finished) return;
-        finished = true;
-        const newName = input.value.trim();
-        if (newName && newName !== currentName) {
-            const tx = db.transaction([storeName], 'readwrite');
-            tx.objectStore(storeName).get(id).onsuccess = (e) => {
-                const data = e.target.result;
-                if (data) {
-                    data.name = newName;
-                    tx.objectStore(storeName).put(data);
-                }
-            };
-            tx.oncomplete = () => {
-                refreshDataView();
-                syncItemSelects();
-            };
-        } else {
-            refreshDataView();
+const refreshFilterLabels = () => {
+    updateSelectBoxes();
+    renderFilters({ syncSelections: false });
+};
+
+const renameFilter = (storeName, id, name) => {
+    const tx = db.transaction([storeName], 'readwrite');
+    const store = tx.objectStore(storeName);
+    store.get(id).onsuccess = (e) => {
+        const entry = e.target.result;
+        if (entry && entry.name !== name) {
+            store.put({ ...entry, name });
         }
     };
-
-    input.onblur = finishEdit;
-    input.onkeydown = (e) => {
-        if (e.key === 'Enter' && !e.isComposing) {
-            input.onblur = null;
-            finishEdit();
-        }
-        if (e.key === 'Escape') {
-            finished = true;
-            input.onblur = null;
-            refreshDataView();
-        }
+    tx.oncomplete = refreshFilterLabels;
+    tx.onabort = () => {
+        showToast('名前を保存できませんでした', { error: true });
     };
+};
+
+const initFilterEditForm = (formId, storeName, getSelectedId, deleteEntry) => {
+    const form = document.getElementById(formId);
+    const input = form.elements.namedItem('filterName');
+    const getTargetId = () => {
+        const id = getSelectedId();
+        return editState.isEditMode && form.dataset.entryId === String(id)
+            ? id
+            : null;
+    };
+    form.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const id = getTargetId();
+        const name = input.value.trim();
+        if (id !== null && name && name !== input.defaultValue) {
+            renameFilter(storeName, id, name);
+        }
+    });
+    form.querySelector('.btn-danger').addEventListener('click', () => {
+        const id = getTargetId();
+        if (id !== null) deleteEntry(id, input.defaultValue);
+    });
 };
 
 const deleteWindow = (id, name) => {
@@ -1780,12 +1809,53 @@ const renderList = ({ resetScroll = false } = {}) => {
 };
 
 const initDragAndDrop = () => {
+    if (sortableInstance) return;
     const listSection = document.getElementById('listSection');
     sortableInstance = Sortable.create(listSection, {
         animation: 150,
         disabled: filterState.sortKey !== 'sortOrder',
         onEnd: () => saveNewOrder()
     });
+    initFilterDragAndDrop('windowFilterRow', 'windows');
+    initFilterDragAndDrop('groupFilterRow', 'groups');
+};
+
+const initFilterDragAndDrop = (rowId, storeName) => {
+    const row = document.getElementById(rowId);
+    Sortable.create(row, {
+        animation: 150,
+        draggable: '[data-filter-id]',
+        handle: '.filter-label',
+        ghostClass: 'filter-sort-ghost',
+        onMove: ({ related }) => related.matches('[data-filter-id]'),
+        onEnd: ({ item, oldDraggableIndex, newDraggableIndex }) => {
+            if (oldDraggableIndex !== newDraggableIndex && row.contains(item)) {
+                saveFilterOrder(row, storeName);
+            }
+        }
+    });
+};
+
+const saveFilterOrder = (row, storeName) => {
+    const ids = Array.from(row.querySelectorAll('[data-filter-id]'), (btn) =>
+        Number(btn.dataset.filterId)
+    );
+    const windowId = Number(row.dataset.windowId);
+    const tx = db.transaction([storeName], 'readwrite');
+    const store = tx.objectStore(storeName);
+    store.getAll().onsuccess = (e) => {
+        const entries = e.target.result.filter((entry) =>
+            storeName === 'windows'
+                ? entry.id !== TRASH.WINDOW_ID
+                : entry.windowId === windowId && entry.id !== TRASH.GROUP_ID
+        );
+        reorderFilterEntries(entries, ids).forEach((entry) => store.put(entry));
+    };
+    tx.oncomplete = refreshFilterLabels;
+    tx.onabort = () => {
+        renderFilters({ syncSelections: false });
+        showToast('並び順を保存できませんでした', { error: true });
+    };
 };
 
 const updateDragEnabled = () => {
@@ -2014,6 +2084,19 @@ document.getElementById('toggleEditModeBtn').addEventListener('click', () => {
     renderFilters();
     renderList();
 });
+
+initFilterEditForm(
+    'windowEditForm',
+    'windows',
+    () => filterState.selectedWindowId,
+    deleteWindow
+);
+initFilterEditForm(
+    'groupEditForm',
+    'groups',
+    () => filterState.selectedGroupId,
+    deleteGroup
+);
 
 document
     .getElementById('toggleDupCheckBtn')

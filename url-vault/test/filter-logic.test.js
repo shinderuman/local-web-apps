@@ -9,6 +9,8 @@ const {
     updateGroupMemory,
     getRememberedGroup,
     validateRememberedGroup,
+    sortFilterEntries,
+    reorderFilterEntries,
     duplicateKey,
     filterDuplicates,
     isNoSynopsisItem
@@ -16,6 +18,50 @@ const {
 const { parseBaseTitle } = require('../js/title-parser.js');
 
 const TRASH_WINDOW_ID = 99999;
+
+test('sortFilterEntries: 保存済み順の後ろに未設定の項目をID順で並べる', () => {
+    const entries = [
+        { id: 9 },
+        { id: 5, sortOrder: 8 },
+        { id: 2 },
+        { id: 7, sortOrder: 0 },
+        { id: 4, sortOrder: 8 }
+    ];
+    assert.deepStrictEqual(
+        sortFilterEntries(entries).map(({ id }) => id),
+        [7, 4, 5, 2, 9]
+    );
+    assert.strictEqual(entries[0].id, 9);
+});
+
+test('reorderFilterEntries: 欠番のある既存順をドロップ順で振り直す', () => {
+    const entries = [
+        { id: 2, sortOrder: 1, name: '読書' },
+        { id: 5, sortOrder: 4, name: '動画' },
+        { id: 9, sortOrder: 11, name: '音楽' }
+    ];
+    assert.deepStrictEqual(reorderFilterEntries(entries, [9, 2, 5]), [
+        { id: 9, sortOrder: 0, name: '音楽' },
+        { id: 2, sortOrder: 1, name: '読書' },
+        { id: 5, sortOrder: 2, name: '動画' }
+    ]);
+    assert.strictEqual(entries[2].sortOrder, 11);
+});
+
+test('reorderFilterEntries: ドラッグ中に増減した項目を保存時の一覧に合わせる', () => {
+    const entries = [
+        { id: 1, sortOrder: 3 },
+        { id: 4, sortOrder: 9 },
+        { id: 7 },
+        { id: 10 }
+    ];
+    assert.deepStrictEqual(reorderFilterEntries(entries, [4, 6, 1]), [
+        { id: 4, sortOrder: 0 },
+        { id: 1, sortOrder: 1 },
+        { id: 7, sortOrder: 2 },
+        { id: 10, sortOrder: 3 }
+    ]);
+});
 
 test('isKindleUrl: Kindleドメインならtrue', () => {
     assert.strictEqual(
