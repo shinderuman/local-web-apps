@@ -432,29 +432,8 @@ button:hover {
     border-color: #d4a373;
     box-shadow: 0 0 8px rgba(212, 163, 115, 0.4);
 }
-.card.has-synopsis::after,
-.card.no-synopsis::after {
-    position: absolute;
-    top: 2px;
-    left: 2px;
-    font-size: 11px;
-    line-height: 1.2;
-    z-index: 5;
-    padding: 1px 3px;
-    border-radius: 3px;
-    background-color: rgba(16, 16, 16, 0.85);
-    pointer-events: none;
-}
-.card.has-synopsis::after {
-    content: '📖';
-}
 .card.no-synopsis {
     border: 2px dashed #c62828;
-}
-.card.no-synopsis::after {
-    content: '!?';
-    color: #c62828;
-    font-weight: bold;
 }
 
 .main-content {

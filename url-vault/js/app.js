@@ -1695,9 +1695,7 @@ const createCardElement = (item) => {
     if (uiState.synopsisPanelItemId === item.id) {
         card.classList.add('synopsis-active');
     }
-    if (hasSynopsis(item)) {
-        card.classList.add('has-synopsis');
-    } else if (isKindleUrl(item.url)) {
+    if (isNoSynopsisItem(item)) {
         card.classList.add('no-synopsis');
     }
     card.dataset.id = item.id;
