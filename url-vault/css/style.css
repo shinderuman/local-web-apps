@@ -362,7 +362,7 @@ button:hover {
     pointer-events: none;
 }
 .card-content {
-    padding: 5px;
+    padding: 5px 23px 5px 5px;
     background-color: #1a1a1a;
 }
 .card-title {
@@ -377,16 +377,13 @@ button:hover {
     color: #ccc;
 }
 
+.edit-icon-btn,
 .delete-icon-btn {
     position: absolute;
-    top: 0;
-    right: 0;
     width: 18px;
     height: 18px;
     background-color: rgba(16, 16, 16, 0.85);
-    color: #ff5252;
     border: 1px solid #444;
-    border-radius: 0 4px 0 4px;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -396,6 +393,24 @@ button:hover {
     z-index: 10;
     padding: 0;
     line-height: 1;
+}
+.edit-icon-btn {
+    right: 0;
+    bottom: 0;
+    color: #72bdff;
+    border-radius: 4px 0 4px 0;
+}
+.edit-icon-btn:hover,
+.edit-icon-btn[aria-pressed='true'] {
+    background-color: #007acc;
+    color: #fff;
+    border-color: #007acc;
+}
+.delete-icon-btn {
+    top: 0;
+    right: 0;
+    color: #ff5252;
+    border-radius: 0 4px 0 4px;
 }
 .delete-icon-btn:hover {
     background-color: #ff5252;
@@ -417,25 +432,27 @@ button:hover {
     border-color: #d4a373;
     box-shadow: 0 0 8px rgba(212, 163, 115, 0.4);
 }
+.card.has-synopsis::after,
+.card.no-synopsis::after {
+    position: absolute;
+    top: 2px;
+    left: 2px;
+    font-size: 11px;
+    line-height: 1.2;
+    z-index: 5;
+    padding: 1px 3px;
+    border-radius: 3px;
+    background-color: rgba(16, 16, 16, 0.85);
+    pointer-events: none;
+}
 .card.has-synopsis::after {
     content: '📖';
-    position: absolute;
-    bottom: 2px;
-    right: 2px;
-    font-size: 11px;
-    z-index: 5;
-    opacity: 0.8;
 }
 .card.no-synopsis {
     border: 2px dashed #c62828;
 }
 .card.no-synopsis::after {
     content: '!?';
-    position: absolute;
-    bottom: 2px;
-    right: 2px;
-    font-size: 11px;
-    z-index: 5;
     color: #c62828;
     font-weight: bold;
 }

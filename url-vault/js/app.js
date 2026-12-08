@@ -42,6 +42,7 @@ const TRASH = {
 
 let db = null;
 let sortableInstance = null;
+let itemGroupSelectRequestId = 0;
 
 const filterState = {
     selectedWindowId: null,
@@ -326,16 +327,18 @@ const updateSelectBoxes = () => {
     };
 };
 
-const updateGroupSelectBox = () => {
+const updateGroupSelectBox = (preferredGroupId = null) => {
+    const requestId = ++itemGroupSelectRequestId;
     const winId = parseInt(document.getElementById('itemWindowSelect').value);
     const itemGroupSelect = document.getElementById('itemGroupSelect');
 
-    const prevGroupVal = itemGroupSelect.value;
+    const groupId = preferredGroupId ?? itemGroupSelect.value;
     itemGroupSelect.innerHTML = '';
     if (isNaN(winId)) return;
 
     const tx = db.transaction(['groups'], 'readonly');
     tx.objectStore('groups').getAll().onsuccess = (e) => {
+        if (requestId !== itemGroupSelectRequestId) return;
         const groups = sortFilterEntries(
             e.target.result.filter((g) => g.windowId === winId)
         );
@@ -343,39 +346,18 @@ const updateGroupSelectBox = () => {
             ...groups.map((g) => new Option(g.name, g.id))
         );
 
-        if (prevGroupVal) itemGroupSelect.value = prevGroupVal;
+        if (groupId !== '') itemGroupSelect.value = groupId;
     };
 };
 
 const syncItemSelects = () => {
     const itemWin = document.getElementById('itemWindowSelect');
-    const itemGroup = document.getElementById('itemGroupSelect');
     const targetWin = document.getElementById('targetWindowSelect');
     if (filterState.selectedWindowId === null) return;
 
     targetWin.value = filterState.selectedWindowId;
     itemWin.value = filterState.selectedWindowId;
-
-    const winId = parseInt(itemWin.value);
-    if (isNaN(winId)) return;
-
-    const prevGroupVal = itemGroup.value;
-    itemGroup.innerHTML = '';
-
-    const tx = db.transaction(['groups'], 'readonly');
-    tx.objectStore('groups').getAll().onsuccess = (e) => {
-        const groups = sortFilterEntries(
-            e.target.result.filter((g) => g.windowId === winId)
-        );
-        itemGroup.replaceChildren(
-            ...groups.map((g) => new Option(g.name, g.id))
-        );
-        if (filterState.selectedGroupId !== null) {
-            itemGroup.value = filterState.selectedGroupId;
-        } else if (prevGroupVal) {
-            itemGroup.value = prevGroupVal;
-        }
-    };
+    updateGroupSelectBox(filterState.selectedGroupId);
 };
 
 const executeAddWindow = () => {
@@ -551,11 +533,36 @@ const saveItem = () => {
     saveItemNew(winSelect, groupSelect, titleInput, urlInput);
 };
 
+const setEditMode = (enabled) => {
+    editState.isEditMode = enabled;
+    if (!enabled) endItemEdit();
+    const btn = document.getElementById('toggleEditModeBtn');
+    btn.style.backgroundColor = enabled ? '#6a4c93' : '';
+    btn.style.color = enabled ? '#fff' : '';
+};
+
+const toggleEditMode = () => {
+    setEditMode(!editState.isEditMode);
+    renderFilters();
+    renderList();
+};
+
+const setLeftPanelHidden = (hidden) => {
+    document.getElementById('leftPanel').classList.toggle('hidden', hidden);
+    sessionStorage.setItem('leftPanelHidden', hidden);
+};
+
 const startItemEdit = (item) => {
+    if (!editState.isEditMode) {
+        setEditMode(true);
+        renderFilters({ syncSelections: false });
+    }
+    if (document.getElementById('leftPanel').classList.contains('hidden')) {
+        setLeftPanelHidden(false);
+    }
     editState.editingItemId = item.id;
     document.getElementById('itemWindowSelect').value = item.windowId;
-    updateGroupSelectBox();
-    document.getElementById('itemGroupSelect').value = item.groupId;
+    updateGroupSelectBox(item.groupId);
     document.getElementById('title').value = item.title;
     document.getElementById('url').value = item.url;
     editState.imageDataBase64 = '';
@@ -1630,6 +1637,27 @@ const createDeleteButton = (itemId, className, label) => {
     return btn;
 };
 
+const createCardEditButton = (item) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'edit-icon-btn';
+    btn.textContent = '✎';
+    btn.title = 'カードを編集';
+    btn.setAttribute('aria-label', 'カードを編集');
+    btn.setAttribute(
+        'aria-pressed',
+        String(editState.editingItemId === item.id)
+    );
+    btn.onclick = () => {
+        if (editState.editingItemId === item.id) {
+            toggleEditMode();
+            return;
+        }
+        startItemEdit(item);
+    };
+    return btn;
+};
+
 const createItemImage = (src, className) => {
     const img = document.createElement('img');
     img.className = className;
@@ -1677,7 +1705,7 @@ const createCardElement = (item) => {
     card.title = item.title;
 
     card.onclick = (e) => {
-        if (e.target.closest('.delete-icon-btn')) return;
+        if (e.target.closest('.edit-icon-btn, .delete-icon-btn')) return;
         if (editState.isEditMode) {
             startItemEdit(item);
             return;
@@ -1691,6 +1719,7 @@ const createCardElement = (item) => {
         showSynopsisPanel(item, undefined, { toggleOnRepeat: true });
     };
 
+    card.appendChild(createCardEditButton(item));
     card.appendChild(createDeleteButton(item.id, 'delete-icon-btn', '×'));
     card.appendChild(createCardImage(item));
     card.appendChild(createCardContent(item));
@@ -1991,11 +2020,7 @@ request.onsuccess = (e) => {
 
 document.getElementById('toggleLeftBtn').addEventListener('click', () => {
     const leftPanel = document.getElementById('leftPanel');
-    leftPanel.classList.toggle('hidden');
-    sessionStorage.setItem(
-        'leftPanelHidden',
-        leftPanel.classList.contains('hidden')
-    );
+    setLeftPanelHidden(!leftPanel.classList.contains('hidden'));
 });
 
 document.getElementById('toggleRightBtn').addEventListener('click', () => {
@@ -2075,15 +2100,9 @@ document.getElementById('toggleNavBtn').addEventListener('click', () => {
     );
 });
 
-document.getElementById('toggleEditModeBtn').addEventListener('click', () => {
-    editState.isEditMode = !editState.isEditMode;
-    if (!editState.isEditMode) endItemEdit();
-    const btn = document.getElementById('toggleEditModeBtn');
-    btn.style.backgroundColor = editState.isEditMode ? '#6a4c93' : '';
-    btn.style.color = editState.isEditMode ? '#fff' : '';
-    renderFilters();
-    renderList();
-});
+document
+    .getElementById('toggleEditModeBtn')
+    .addEventListener('click', toggleEditMode);
 
 initFilterEditForm(
     'windowEditForm',
@@ -2156,7 +2175,7 @@ document.getElementById('searchInput').addEventListener('paste', (e) => {
 
 document
     .getElementById('itemWindowSelect')
-    .addEventListener('change', updateGroupSelectBox);
+    .addEventListener('change', () => updateGroupSelectBox());
 
 document
     .getElementById('addWindowBtn')
