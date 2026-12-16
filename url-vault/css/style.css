@@ -361,6 +361,14 @@ button:hover {
     object-fit: cover;
     pointer-events: none;
 }
+.card-img.is-landscape {
+    flex: none;
+    width: auto;
+    max-width: 200%;
+    object-fit: contain;
+    clip-path: inset(0 0 0 50%);
+    transform: translateX(-25%);
+}
 .card-content {
     padding: 5px 23px 5px 5px;
     background-color: #1a1a1a;

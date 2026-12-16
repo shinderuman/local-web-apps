@@ -5,7 +5,8 @@ const {
     deserializeUIState,
     shouldClearSynopsisSelection,
     getNextCardIndex,
-    pickRandomItem
+    pickRandomItem,
+    isLandscapeImage
 } = require('../js/ui-logic.js');
 
 test('serializeUIState: 状態オブジェクトをJSON文字列化', () => {
@@ -153,4 +154,16 @@ test('pickRandomItem: 履歴をリセットすると同じカードも候補に�
     assert.strictEqual(pickRandomItem(items, openedIds, 0).item, items[1]);
     openedIds.clear();
     assert.strictEqual(pickRandomItem(items, openedIds, 0).item, items[0]);
+});
+
+test('isLandscapeImage: 幅が高さを上回る画像を横長と判定する', () => {
+    assert.strictEqual(isLandscapeImage(600, 200), true);
+    assert.strictEqual(isLandscapeImage(201, 200), true);
+    assert.strictEqual(isLandscapeImage(200, 200), false);
+    assert.strictEqual(isLandscapeImage(200, 201), false);
+});
+
+test('isLandscapeImage: 寸法が取得できない画像は横長と判定しない', () => {
+    assert.strictEqual(isLandscapeImage(0, 0), false);
+    assert.strictEqual(isLandscapeImage(600, 0), false);
 });

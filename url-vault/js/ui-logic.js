@@ -53,12 +53,15 @@
         return { item, startsNewRound };
     };
 
+    const isLandscapeImage = (width, height) => height > 0 && width > height;
+
     const UI_LOGIC = {
         serializeUIState,
         deserializeUIState,
         shouldClearSynopsisSelection,
         getNextCardIndex,
-        pickRandomItem
+        pickRandomItem,
+        isLandscapeImage
     };
 
     factory(root, UI_LOGIC);

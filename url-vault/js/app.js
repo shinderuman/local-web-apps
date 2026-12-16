@@ -120,7 +120,8 @@ const {
     deserializeUIState,
     shouldClearSynopsisSelection,
     getNextCardIndex,
-    pickRandomItem
+    pickRandomItem,
+    isLandscapeImage
 } = window.UI_LOGIC;
 const { selectAsinItems, extractAsins } = window.ASIN_LOGIC;
 
@@ -1671,7 +1672,18 @@ const createCardImage = (item) => {
     const imgBox = document.createElement('div');
     imgBox.className = 'card-img-box';
     if (item.image) {
-        imgBox.appendChild(createItemImage(item.image, 'card-img'));
+        const img = createItemImage(item.image, 'card-img');
+        img.addEventListener(
+            'load',
+            () => {
+                img.classList.toggle(
+                    'is-landscape',
+                    isLandscapeImage(img.naturalWidth, img.naturalHeight)
+                );
+            },
+            { once: true }
+        );
+        imgBox.appendChild(img);
     }
     return imgBox;
 };
